@@ -1,0 +1,38 @@
+name: Daily Regulatory Update Check
+
+on:
+  schedule:
+    # 毎日午前9時（UTC）に実行 = 日本時間午後6時
+    - cron: '0 9 * * *'
+  
+  # 手動実行も可能
+  workflow_dispatch:
+
+jobs:
+  check-regulations:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r scripts/requirements.txt
+    
+    - name: Run regulatory check
+      run: python scripts/check_regulations.py
+    
+    - name: Commit and push changes
+      run: |
+        git config --local user.email "action@github.com"
+        git config --local user.name "GitHub Action"
+        git add -A
+        git commit -m "chore: Update regulatory knowledge base - $(date +'%Y-%m-%d')" || echo "No changes to commit"
+        git push
